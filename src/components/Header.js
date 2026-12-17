@@ -19,6 +19,7 @@ const TABS = [
   { to: "/research", label: "The research", short: "Research" },
   { to: "/challenges", label: "Challenges", short: "Challenges" },
   { to: "/stakeholders", label: "Stakeholder map", short: "Map" },
+  { to: "/now", label: "Then & now", short: "Now" },
 ];
 
 export const Header = () => {

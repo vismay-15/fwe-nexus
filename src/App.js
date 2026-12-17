@@ -3,6 +3,7 @@ import { Stakeholders } from "./pages/stakeholders";
 import { Landing } from "./pages/landing";
 import { Research } from "./pages/research";
 import { Challenges } from "./pages/challenges";
+import { Now } from "./pages/now";
 import { HashRouter as Router, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import "./assets/css/style.css";
@@ -14,6 +15,7 @@ const TITLES = {
   "/": "WEF Nexus Europe | Water–Energy–Food Nexus Research | Vismay Loliyaniya",
   "/research": "The research | WEF Nexus Europe | Vismay Loliyaniya",
   "/challenges": "Challenges and evidence | WEF Nexus Europe | Vismay Loliyaniya",
+  "/now": "Then and now | WEF Nexus Europe | Vismay Loliyaniya",
   "/stakeholders": "Stakeholder map | WEF Nexus Europe | Vismay Loliyaniya",
 };
 
@@ -46,6 +48,7 @@ const Pages = () => {
         <Route path="/research" element={<Research />} />
         <Route path="/challenges" element={<Challenges />} />
         <Route path="/stakeholders" element={<Stakeholders />} />
+        <Route path="/now" element={<Now />} />
         <Route path="/contact" element={<ContactRedirect />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="*" element={<Landing />} />

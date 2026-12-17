@@ -296,6 +296,9 @@ export const Challenges = () => (
           The pressures on Europe's water, energy and food systems, the figures behind them, and the places where they
           have turned into open conflict.
         </p>
+        <p>
+          <Link to="/now">See what has changed since →</Link>
+        </p>
       </div>
     </section>
 
