@@ -299,6 +299,13 @@
 }
 
 @media (max-width: 520px) {
+  .subnav__tabs {
+    gap: 0;
+  }
+  .subnav__tabs a {
+    padding: 0 7px;
+    font-size: 0.8rem;
+  }
   .subnav__tabs .t-long {
     display: none;
   }
