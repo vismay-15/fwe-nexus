@@ -1,8 +1,14 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SECTORS } from "../../components/NexusGlyph";
 import { stakeholders, projects } from "../../data/stakeholders";
+import { hotspots } from "../../data/challenges";
+import { rows as changes } from "../../data/thenNow";
+import { BasinStory } from "./BasinStory";
+import { Layers } from "./Layers";
+import { useInView, prefersReducedMotion } from "./useInView";
 import "./style.css";
+import "./story.css";
 
 // Large labelled version of the map glyph: the five sectors around governance.
 const NexusWheel = () => {
@@ -26,8 +32,8 @@ const NexusWheel = () => {
         const cos = Math.cos(mid);
         const anchor = cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
         return (
-          <g key={s.key}>
-            <path d={`M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`} stroke={s.color} strokeWidth={w} fill="none" />
+          <g key={s.key} className="wheel__seg" style={{ "--i": i }}>
+            <path d={`M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`} stroke={s.color} strokeWidth={w} fill="none" pathLength="1" className="wheel__arc" />
             <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" className="wheel__label">
               {s.label}
             </text>
@@ -91,11 +97,107 @@ const FINDINGS = [
   },
 ];
 
+const TOPICS = [
+  "Water scarcity",
+  "Irrigation",
+  "Hydropower",
+  "Cooling water",
+  "Wetlands",
+  "Drought",
+  "Fertiliser and energy prices",
+  "Renewables and land",
+  "River basin planning",
+  "EU water policy",
+  "Stakeholders",
+  "Governance",
+];
+
+const CountUp = ({ to, run }) => {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!run) return undefined;
+    if (prefersReducedMotion()) {
+      setN(to);
+      return undefined;
+    }
+    let raf;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 1100);
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, run]);
+  return <>{n}</>;
+};
+
+const Stats = ({ countries }) => {
+  const [ref, inView] = useInView({ threshold: 0.4 });
+  const items = [
+    [stakeholders.length, "organisations mapped", `in ${countries} countries`],
+    [projects.length, "shared EU projects", "linking them"],
+    [hotspots.length, "conflict hotspots", "where sectors collide"],
+    [changes.length, "developments tracked", "since the research"],
+  ];
+  return (
+    <section className="stats" ref={ref} aria-label="The project in numbers">
+      <div className="wrap stats__grid">
+        {items.map(([n, l, sub]) => (
+          <div key={l} className="stat">
+            <span className="stat__n">
+              <CountUp to={n} run={inView} />
+            </span>
+            <span className="stat__l">{l}</span>
+            <span className="stat__sub">{sub}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const FLOW = [
+  ["Evidence", "What is happening?", "Data on water, energy and food under pressure.", "/challenges", "See the evidence"],
+  ["Stakeholders", "Who decides?", `${stakeholders.length} organisations and the projects that link them.`, "/stakeholders", "Open the map"],
+  ["Hotspots", "Where does it break?", `${hotspots.length} places where the sectors collided.`, "/challenges", "See the hotspots"],
+  ["Then and now", "What has changed?", "Each finding checked against the latest evidence.", "/now", "See what changed"],
+  ["Recommendations", "What should change?", "A framework and proposals for joined-up decisions.", "/research", "Read the research"],
+];
+
+const Flow = () => {
+  const [ref, inView] = useInView({ threshold: 0.3 });
+  return (
+    <section className={`section flow${inView ? " is-in" : ""}`} ref={ref}>
+      <div className="wrap">
+        <p className="eyebrow">How it fits together</p>
+        <h2>
+          From evidence <em>to policy.</em>
+        </h2>
+        <ol className="flow__list">
+          {FLOW.map(([title, q, text, to, cta], i) => (
+            <li key={title} className="flow__step" style={{ "--i": i }}>
+              <span className="flow__num">{String(i + 1).padStart(2, "0")}</span>
+              <h3>{title}</h3>
+              <p className="flow__q">{q}</p>
+              <p className="flow__text">{text}</p>
+              <Link to={to} className="flow__link">
+                {cta} <span aria-hidden="true">→</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+};
+
 export const Landing = () => {
   const countries = new Set(stakeholders.map((s) => s.countryCode)).size;
   return (
     <>
-      <section className="hero">
+      <section className="hero hero--motion">
         <div className="wrap hero__grid">
           <div>
             <p className="eyebrow">Research project</p>
@@ -116,6 +218,25 @@ export const Landing = () => {
           <NexusWheel />
         </div>
       </section>
+
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee__track">
+          {[...TOPICS, ...TOPICS].map((t, i) => (
+            <span key={i} className="marquee__item">
+              <span className="marquee__dot" style={{ background: SECTORS[i % SECTORS.length].color }} />
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <BasinStory />
+
+      <Layers />
+
+      <Stats countries={countries} />
+
+      <Flow />
 
       <section className="section section--paper">
         <div className="wrap">
