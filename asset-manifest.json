@@ -1,16 +1,16 @@
 {
   "files": {
-    "main.css": "/fwe-nexus/static/css/main.d4065825.css",
-    "main.js": "/fwe-nexus/static/js/main.ba64a3c0.js",
+    "main.css": "/fwe-nexus/static/css/main.0f8fc452.css",
+    "main.js": "/fwe-nexus/static/js/main.ee696d53.js",
     "static/js/837.21233a31.chunk.js": "/fwe-nexus/static/js/837.21233a31.chunk.js",
     "static/js/453.ae996a1c.chunk.js": "/fwe-nexus/static/js/453.ae996a1c.chunk.js",
     "index.html": "/fwe-nexus/index.html",
-    "main.d4065825.css.map": "/fwe-nexus/static/css/main.d4065825.css.map",
-    "main.ba64a3c0.js.map": "/fwe-nexus/static/js/main.ba64a3c0.js.map",
+    "main.0f8fc452.css.map": "/fwe-nexus/static/css/main.0f8fc452.css.map",
+    "main.ee696d53.js.map": "/fwe-nexus/static/js/main.ee696d53.js.map",
     "453.ae996a1c.chunk.js.map": "/fwe-nexus/static/js/453.ae996a1c.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.d4065825.css",
-    "static/js/main.ba64a3c0.js"
+    "static/css/main.0f8fc452.css",
+    "static/js/main.ee696d53.js"
   ]
 }
