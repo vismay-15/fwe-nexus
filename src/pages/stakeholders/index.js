@@ -7,7 +7,31 @@ import { hotspots } from "../../data/challenges";
 import { useSearchParams } from "react-router-dom";
 import { SECTORS, TYPE_CODES, glyphSVG, NexusGlyph } from "../../components/NexusGlyph";
 import { EuropeBase } from "./EuropeBase";
+import { useCountUp, useSeen } from "../../components/motion";
 import "./style.css";
+import "./interactive.css";
+
+const IntroStat = ({ n, label, run, i }) => {
+  const v = useCountUp(n, run, 1000 + i * 150);
+  return (
+    <div className="sh-stat">
+      <span className="sh-stat__n">{Math.round(v)}</span>
+      <span className="sh-stat__l">{label}</span>
+    </div>
+  );
+};
+
+const IntroStats = ({ items }) => {
+  const ref = useRef(null);
+  const seen = useSeen(ref, 0.2);
+  return (
+    <div className="sh-stats" ref={ref}>
+      {items.map(([n, l], i) => (
+        <IntroStat key={l} n={n} label={l} run={seen} i={i} />
+      ))}
+    </div>
+  );
+};
 
 const ROLES = [
   "Evidence & monitoring",
@@ -515,6 +539,12 @@ export const Stakeholders = () => {
             {stakeholders.length} organisations in {countries} countries. Hover over a marker for a summary, click it for
             the full profile. Lines join organisations that share EU-funded projects.
           </p>
+          <IntroStats items={[
+            [stakeholders.length, "organisations"],
+            [countries, "countries"],
+            [projects.length, "shared EU projects"],
+            [hotspots.length, "conflict hotspots"],
+          ]} />
         </div>
       </section>
 
@@ -790,7 +820,10 @@ export const Stakeholders = () => {
 
       <section className="section section--paper">
         <div className="wrap">
-          <h2>Who works with whom</h2>
+          <p className="eyebrow">Networks</p>
+          <h2>
+            Who works <em>with whom</em>
+          </h2>
           <p className="measure">
             Each row is an EU-funded project that links two or more organisations on the map. Select a project to
             highlight its links on the map above. Memberships were checked against the project records on CORDIS or
@@ -867,7 +900,10 @@ export const Stakeholders = () => {
 
       <section className="section">
         <div className="wrap">
-          <h2>Roles in nexus governance</h2>
+          <p className="eyebrow">Roles</p>
+          <h2>
+            Roles in nexus <em>governance</em>
+          </h2>
           <p className="measure">
             The research classifies each organisation by the part it plays in governing the nexus. Most of the
             organisations here supply evidence and models; few operate infrastructure or hold decision rights. That gap
@@ -908,15 +944,18 @@ export const Stakeholders = () => {
       <section className="section section--paper">
         <div className="wrap coverage">
           <div>
-            <h2>Sector coverage</h2>
+            <p className="eyebrow">Coverage</p>
+            <h2>
+              Sector <em>coverage</em>
+            </h2>
             <p className="measure">
               How many of the {stakeholders.length} organisations work on each part of the nexus. Every organisation
               here works on water and climate; ecosystems is where coverage is thinnest.
             </p>
           </div>
-          <div className="bars" role="list">
-            {sectorCounts.map((s) => (
-              <div key={s.key} className="bar" role="listitem">
+          <div className="bars reveal" role="list">
+            {sectorCounts.map((s, i) => (
+              <div key={s.key} className="bar" role="listitem" style={{ "--i": i }}>
                 <span className="bar__label">{s.label}</span>
                 <span className="bar__track">
                   <span className="bar__fill" style={{ width: `${(s.n / stakeholders.length) * 100}%`, background: s.color }} />

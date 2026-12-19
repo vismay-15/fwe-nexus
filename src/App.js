@@ -10,6 +10,7 @@ import "./assets/css/style.css";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useReveal } from "./components/motion";
 
 const TITLES = {
   "/": "WEF Nexus Europe | Water–Energy–Food Nexus Research | Vismay Loliyaniya",
@@ -41,8 +42,10 @@ const ScrollToTop = () => {
 
 const Pages = () => {
   const { pathname } = useLocation();
+  useReveal(pathname);
   return (
     <ErrorBoundary resetKey={pathname}>
+      <div key={pathname} className="page-enter">
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/research" element={<Research />} />
@@ -53,6 +56,7 @@ const Pages = () => {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="*" element={<Landing />} />
       </Routes>
+      </div>
     </ErrorBoundary>
   );
 };
