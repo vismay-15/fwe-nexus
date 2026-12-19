@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./style.css";
+import "./interactive.css";
 
 const DIMENSIONS = [
   ["Policy coherence", "Do sector policies reinforce or undermine one another?"],
@@ -87,6 +88,177 @@ const ROADMAP = [
   { status: "Later", title: "Basin-scale decision support", text: "Pilot a digital tool combining drought, reservoir, irrigation, energy and crop data with agreed decision thresholds." },
 ];
 
+const CHAPTERS = [
+  ["framework", "Framework"],
+  ["cases", "Case studies"],
+  ["indicators", "Indicators"],
+  ["recommendations", "Recommendations"],
+  ["next", "Roadmap"],
+];
+
+// Sticky chapter bar that follows the reader
+const Chapters = () => {
+  const [active, setActive] = useState("");
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-40% 0px -55% 0px" }
+    );
+    CHAPTERS.forEach(([id]) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  const go = (id) => {
+    const el = document.getElementById(id);
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 160, behavior: "smooth" });
+  };
+  return (
+    <nav className="chapters" aria-label="On this page">
+      <div className="wrap chapters__inner">
+        {CHAPTERS.map(([id, label], i) => (
+          <button key={id} type="button" className={active === id ? "is-active" : ""} aria-current={active === id ? "true" : undefined} onClick={() => go(id)}>
+            <span className="chapters__n">{i + 1}</span>
+            {label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+};
+
+const Dimensions = () => {
+  const [pick, setPick] = useState(0);
+  return (
+    <div className="dimx">
+      <div className="dimx__list" role="tablist" aria-label="Governance dimensions">
+        {DIMENSIONS.map(([d], i) => (
+          <button
+            key={d}
+            type="button"
+            role="tab"
+            aria-selected={pick === i}
+            className={`dimx__item reveal${pick === i ? " is-active" : ""}`}
+            style={{ "--d": i }}
+            onClick={() => setPick(i)}
+            onMouseEnter={() => setPick(i)}
+            onFocus={() => setPick(i)}
+          >
+            <span className="dimx__n">{i + 1}</span>
+            <span>{d}</span>
+          </button>
+        ))}
+      </div>
+      <div className="dimx__panel" role="tabpanel">
+        <span className="dimx__big" aria-hidden="true">
+          {pick + 1}
+        </span>
+        <h4>{DIMENSIONS[pick][0]}</h4>
+        <p className="dimx__q">{DIMENSIONS[pick][1]}</p>
+        <p className="muted small mb-0">Each case is read against this question, using policy documents and the literature.</p>
+      </div>
+    </div>
+  );
+};
+
+const CASE_ROWS = [
+  ["pressure", "Pressure"],
+  ["mechanism", "Coordination mechanism"],
+  ["tension", "Where it breaks down"],
+  ["lesson", "Lesson"],
+];
+
+const Cases = () => {
+  const [mode, setMode] = useState("compare");
+  return (
+    <>
+      <div className="seg-toggle" role="group" aria-label="View">
+        <button type="button" aria-pressed={mode === "compare"} onClick={() => setMode("compare")}>
+          Side by side
+        </button>
+        <button type="button" aria-pressed={mode === "cards"} onClick={() => setMode("cards")}>
+          One at a time
+        </button>
+      </div>
+      {mode === "compare" ? (
+        <div className="compare reveal" role="table" aria-label="Spain and Germany compared">
+          <div className="compare__row compare__head" role="row">
+            <span role="columnheader" />
+            {PRIMARY_CASES.map((c) => (
+              <span key={c.name} role="columnheader" className="compare__country">
+                <b>{c.name}</b>
+                <small>{c.tag}</small>
+              </span>
+            ))}
+          </div>
+          {CASE_ROWS.map(([k, label], i) => (
+            <div key={k} className={`compare__row reveal${k === "lesson" ? " compare__row--lesson" : ""}`} style={{ "--d": i }} role="row">
+              <span role="rowheader" className="compare__label">
+                {label}
+              </span>
+              {PRIMARY_CASES.map((c) => (
+                <span key={c.name} role="cell" data-country={c.name}>
+                  {c[k]}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <CaseCards />
+      )}
+    </>
+  );
+};
+
+const CaseCards = () => {
+  const [i, setI] = useState(0);
+  const c = PRIMARY_CASES[i];
+  return (
+    <div className="case-tabs">
+      <div className="case-tabs__tabs" role="tablist">
+        {PRIMARY_CASES.map((x, j) => (
+          <button key={x.name} type="button" role="tab" aria-selected={i === j} onClick={() => setI(j)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <article key={c.name} className="case case--swap">
+        <h3>
+          {c.name} <span className="case__tag">{c.tag}</span>
+        </h3>
+        <dl>
+          {CASE_ROWS.map(([k, label]) => (
+            <React.Fragment key={k}>
+              <dt>{label}</dt>
+              <dd className={k === "lesson" ? "case__lesson" : undefined}>{c[k]}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      </article>
+    </div>
+  );
+};
+
+
+const Roadmap = () => {
+  const reached = ROADMAP.filter((r) => r.status === "Done" || r.status === "In progress").length;
+  return (
+    <ol className="timeline reveal" style={{ "--fill": `${((reached - 0.5) / ROADMAP.length) * 100}%` }}>
+      {ROADMAP.map((r, i) => (
+        <li key={r.title} data-status={r.status} className="reveal" style={{ "--d": i }}>
+          <span className="timeline__dot" aria-hidden="true" />
+          <span className="timeline__status">{r.status}</span>
+          <h3>{r.title}</h3>
+          <p>{r.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+};
+
 export const Research = () => (
   <div className="research-page">
     <section className="section research-intro">
@@ -103,26 +275,18 @@ export const Research = () => (
           are coded against seven governance dimensions, then compared across two primary cases (Spain and Germany) and
           three illustrative ones (Scotland, the Netherlands and Finland).
         </p>
-        <nav className="toc" aria-label="On this page">
-          {[
-            ["framework", "Framework"],
-            ["cases", "Case studies"],
-            ["indicators", "Indicators"],
-            ["recommendations", "Recommendations"],
-            ["next", "Roadmap"],
-          ].map(([id, label]) => (
-            <button key={id} className="link-btn" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}>
-              {label}
-            </button>
-          ))}
-        </nav>
       </div>
     </section>
 
+    <Chapters />
+
     <section id="framework" className="section section--paper">
       <div className="wrap">
-        <h2>Framework</h2>
-        <figure className="fw" aria-label="Framework diagram">
+        <p className="eyebrow">How the research works</p>
+        <h2>
+          The <em>framework</em>
+        </h2>
+        <figure className="fw fw--anim reveal" aria-label="Framework diagram">
           <div className="fw__cols">
             <div className="fw__col">
               <p className="fw__persp">1. Systems interdependence</p>
@@ -189,47 +353,25 @@ export const Research = () => (
 
         <h3 className="fw__dims-title">The seven governance dimensions</h3>
         <p className="muted">Adapted from the OECD Principles on Water Governance and Weitz et al. (2017).</p>
-        <dl className="dims">
-          {DIMENSIONS.map(([d, q]) => (
-            <div key={d}>
-              <dt>{d}</dt>
-              <dd>{q}</dd>
-            </div>
-          ))}
-        </dl>
+        <Dimensions />
       </div>
     </section>
 
     <section id="cases" className="section">
       <div className="wrap">
-        <h2>Case studies</h2>
+        <p className="eyebrow">Spain and Germany</p>
+        <h2>
+          Case <em>studies</em>
+        </h2>
         <p className="measure">
           Spain and Germany were chosen because they differ in almost every respect, so any governance gap they share is
           likely to be a general European problem rather than a national quirk.
         </p>
-        <div className="cases">
-          {PRIMARY_CASES.map((c) => (
-            <article key={c.name} className="case">
-              <h3>
-                {c.name} <span className="case__tag">{c.tag}</span>
-              </h3>
-              <dl>
-                <dt>Pressure</dt>
-                <dd>{c.pressure}</dd>
-                <dt>Coordination mechanism</dt>
-                <dd>{c.mechanism}</dd>
-                <dt>Where it breaks down</dt>
-                <dd>{c.tension}</dd>
-                <dt>Lesson</dt>
-                <dd className="case__lesson">{c.lesson}</dd>
-              </dl>
-            </article>
-          ))}
-        </div>
+        <Cases />
         <h3 className="mt-5">Illustrative cases</h3>
         <div className="illustrative">
-          {ILLUSTRATIVE.map((c) => (
-            <article key={c.name}>
+          {ILLUSTRATIVE.map((c, i) => (
+            <article key={c.name} className="reveal" style={{ "--d": i }}>
               <h4>{c.name}</h4>
               <p className="case__tag">{c.tag}</p>
               <p>{c.text}</p>
@@ -241,7 +383,10 @@ export const Research = () => (
 
     <section id="indicators" className="section section--paper">
       <div className="wrap">
-        <h2>Indicators</h2>
+        <p className="eyebrow">Measuring it</p>
+        <h2>
+          <em>Indicators</em>
+        </h2>
         <p className="measure">
           A dashboard-ready set that pairs efficiency with absolute resource use, ecosystem condition and governance
           quality, so that rebound effects show up instead of hiding behind efficiency gains.
@@ -254,8 +399,8 @@ export const Research = () => (
             </tr>
           </thead>
           <tbody>
-            {INDICATORS.map(([d, i]) => (
-              <tr key={d}>
+            {INDICATORS.map(([d, i], n) => (
+              <tr key={d} className="reveal" style={{ "--d": n }}>
                 <th scope="row">{d}</th>
                 <td>{i}</td>
               </tr>
@@ -267,11 +412,16 @@ export const Research = () => (
 
     <section id="recommendations" className="section">
       <div className="wrap">
-        <h2>Recommendations</h2>
-        <ol className="recs">
-          {RECOMMENDATIONS.map(([t, d]) => (
-            <li key={t}>
-              <b>{t}.</b> {d}
+        <p className="eyebrow">What should change</p>
+        <h2>
+          <em>Recommendations</em>
+        </h2>
+        <ol className="rec-cards">
+          {RECOMMENDATIONS.map(([t, d], i) => (
+            <li key={t} className="reveal" style={{ "--d": i }}>
+              <span className="rec-cards__n">{String(i + 1).padStart(2, "0")}</span>
+              <h3>{t}</h3>
+              <p>{d}</p>
             </li>
           ))}
         </ol>
@@ -280,19 +430,12 @@ export const Research = () => (
 
     <section id="next" className="section section--paper">
       <div className="wrap">
-        <h2>Roadmap</h2>
+        <p className="eyebrow">Where it stands</p>
+        <h2>
+          <em>Roadmap</em>
+        </h2>
         <p className="measure">Where the project stands and what comes next.</p>
-        <ol className="roadmap2">
-          {ROADMAP.map((r) => (
-            <li key={r.title} data-status={r.status}>
-              <span className="roadmap2__status">{r.status}</span>
-              <div>
-                <h3>{r.title}</h3>
-                <p>{r.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <Roadmap />
         <p className="mt-4 mb-0">
           <Link to="/stakeholders" className="btn-ink">
             Explore the stakeholder map

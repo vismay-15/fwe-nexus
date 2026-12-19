@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { challenges, hotspots, renewables, wei } from "../../data/challenges";
+import { challenges, renewables, wei } from "../../data/challenges";
+import { rows as changes, STATUS } from "../../data/thenNow";
 import { SECTORS } from "../../components/NexusGlyph";
+import { useCountUp, useSeen } from "../../components/motion";
+import { HotspotExplorer } from "./Hotspots";
 import "./style.css";
+import "./interactive.css";
 
 const sectorColor = Object.fromEntries(SECTORS.map((s) => [s.key, s.color]));
 
@@ -41,7 +45,11 @@ const TableToggle = ({ open, onToggle, id }) => (
 
 /* Renewables: 2013 → 2024 per country (dumbbell) */
 const RenewablesChart = () => {
-  const rows = useMemo(() => [...renewables].sort((a, b) => b.y2024 - a.y2024), []);
+  const [sortBy, setSortBy] = useState("share");
+  const rows = useMemo(
+    () => [...renewables].sort((a, b) => (sortBy === "share" ? b.y2024 - a.y2024 : b.y2024 - b.y2013 - (a.y2024 - a.y2013))),
+    [sortBy]
+  );
   const [hover, setHover] = useHover();
   const [table, setTable] = useState(false);
   const max = 90;
@@ -53,7 +61,7 @@ const RenewablesChart = () => {
   const dark = "#9a6400";
 
   return (
-    <figure className="chart">
+    <figure className="chart reveal">
       <figcaption>
         <h3>Renewable share of energy use, 2013 and 2024</h3>
         <p>
@@ -61,12 +69,20 @@ const RenewablesChart = () => {
           already lead, while the Netherlands, Ireland and Poland started lowest.
         </p>
       </figcaption>
-      <div className="chart__legend" aria-hidden="true">
-        <span>
+      <div className="chart__legend">
+        <span aria-hidden="true">
           <i style={{ background: light }} /> 2013
         </span>
-        <span>
+        <span aria-hidden="true">
           <i style={{ background: dark }} /> 2024
+        </span>
+        <span className="chart__sort" role="group" aria-label="Sort by">
+          <button type="button" aria-pressed={sortBy === "share"} onClick={() => setSortBy("share")}>
+            Share 2024
+          </button>
+          <button type="button" aria-pressed={sortBy === "growth"} onClick={() => setSortBy("growth")}>
+            Growth
+          </button>
         </span>
       </div>
       <div className="chart__plot" onPointerLeave={() => setHover(null)}>
@@ -97,9 +113,18 @@ const RenewablesChart = () => {
                 <text x={LABEL_W - 10} y={y} dy="0.35em" textAnchor="end" className={`chart__label ${isEU ? "is-eu" : ""}`}>
                   {r.name}
                 </text>
-                <line x1={x(r.y2013)} x2={x(r.y2024)} y1={y} y2={y} className="chart__span" />
-                <circle cx={x(r.y2013)} cy={y} r={6} fill={light} stroke="#fff" strokeWidth={2} />
-                <circle cx={x(r.y2024)} cy={y} r={7} fill={dark} stroke="#fff" strokeWidth={2} />
+                <line x1={x(r.y2013)} x2={x(r.y2024)} y1={y} y2={y} className="chart__span grow-x" style={{ "--i": i }} />
+                <circle cx={x(r.y2013)} cy={y} r={6} fill={light} stroke="#fff" strokeWidth={2} className="pop-in" style={{ "--i": i }} />
+                <circle
+                  cx={x(r.y2024)}
+                  cy={y}
+                  r={7}
+                  fill={dark}
+                  stroke="#fff"
+                  strokeWidth={2}
+                  className="slide-in"
+                  style={{ "--i": i, "--dx": `${(x(r.y2013) - x(r.y2024)).toFixed(1)}px` }}
+                />
                 <text x={x(r.y2024) + 12} y={y} dy="0.35em" className="chart__value">
                   {r.y2024.toFixed(1)}
                 </text>
@@ -171,7 +196,7 @@ const WeiChart = () => {
   const prior = "#5aa0e0";
 
   return (
-    <figure className="chart">
+    <figure className="chart reveal">
       <figcaption>
         <h3>Water exploitation index plus (WEI+), 2023</h3>
         <p>
@@ -222,6 +247,8 @@ const WeiChart = () => {
                   d={`M${LABEL_W} ${y - 8} h${w - 4} a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h${-(w - 4)} z`}
                   fill={bar}
                   opacity={on ? 0.85 : 1}
+                  className="grow-x"
+                  style={{ "--i": i }}
                 />
                 <line x1={x(r.y2022)} x2={x(r.y2022)} y1={y - 11} y2={y + 11} stroke={prior} strokeWidth={3} strokeLinecap="round" />
                 <text x={x(Math.max(r.y2023, r.y2022)) + 10} y={y} dy="0.35em" className="chart__value">
@@ -286,6 +313,60 @@ const WeiChart = () => {
   );
 };
 
+const NOW_ROW = {
+  scarcity: "water-scarcity",
+  status: "ecological-status",
+  competition: "abstraction",
+  prices: "input-prices",
+  rebound: "spain-irrigation",
+  fragmentation: "de-abstraction-charges",
+};
+
+// Counts every number in a figure such as "23% → 65%" up from zero
+const Figure = ({ text, run }) => {
+  const k = useCountUp(1, run, 1300);
+  const parts = text.split(/(\d+(?:\.\d+)?)/);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^\d/.test(p) ? (
+          <span key={i} className="tnum">
+            {Math.round(Number(p) * k)}
+          </span>
+        ) : (
+          <React.Fragment key={i}>{p}</React.Fragment>
+        )
+      )}
+    </>
+  );
+};
+
+const ChallengeCard = ({ c, i }) => {
+  const ref = useRef(null);
+  const seen = useSeen(ref);
+  const change = changes.find((r) => r.id === NOW_ROW[c.id]);
+  return (
+    <article ref={ref} className="ch-card ch-card--live reveal" style={{ "--accent": sectorColor[c.sector], "--d": i }}>
+      <h3>{c.title}</h3>
+      <p className="ch-card__figure">
+        <Figure text={c.figure} run={seen} />
+      </p>
+      <p className="ch-card__label">{c.figureLabel}</p>
+      <p>{c.text}</p>
+      <p className="ch-card__source">
+        <a href={c.url} target="_blank" rel="noreferrer">
+          {c.source}
+        </a>
+      </p>
+      {change && (
+        <Link to={`/now?row=${change.id}`} className="ch-card__now" data-status={change.status}>
+          <span aria-hidden="true">{STATUS[change.status].icon}</span> Since then: {STATUS[change.status].label.toLowerCase()} →
+        </Link>
+      )}
+    </article>
+  );
+};
+
 export const Challenges = () => (
   <div className="challenges-page">
     <section className="section ch-intro">
@@ -304,20 +385,13 @@ export const Challenges = () => (
 
     <section className="section section--paper">
       <div className="wrap">
-        <h2>Key challenges</h2>
+        <p className="eyebrow">The pressures</p>
+        <h2>
+          Key <em>challenges</em>
+        </h2>
         <div className="ch-cards">
-          {challenges.map((c) => (
-            <article key={c.id} className="ch-card" style={{ "--accent": sectorColor[c.sector] }}>
-              <h3>{c.title}</h3>
-              <p className="ch-card__figure">{c.figure}</p>
-              <p className="ch-card__label">{c.figureLabel}</p>
-              <p>{c.text}</p>
-              <p className="ch-card__source">
-                <a href={c.url} target="_blank" rel="noreferrer">
-                  {c.source}
-                </a>
-              </p>
-            </article>
+          {challenges.map((c, i) => (
+            <ChallengeCard key={c.id} c={c} i={i} />
           ))}
         </div>
       </div>
@@ -325,7 +399,10 @@ export const Challenges = () => (
 
     <section className="section">
       <div className="wrap">
-        <h2>What the data shows</h2>
+        <p className="eyebrow">Open data</p>
+        <h2>
+          What the data <em>shows</em>
+        </h2>
         <p className="measure">
           Two indicators from official EU statistics for the countries on the stakeholder map. Hover over or tab to a row
           for its values, or open the data table.
@@ -339,38 +416,16 @@ export const Challenges = () => (
 
     <section className="section section--paper">
       <div className="wrap">
-        <h2>Conflict hotspots</h2>
+        <p className="eyebrow">Where it breaks</p>
+        <h2>
+          Conflict <em>hotspots</em>
+        </h2>
         <p className="measure">
           Places where water, energy and food interests have collided and the dispute ended up in the courts, in
           parliament or on the streets. Each shows a governance gap the research examines. They also appear on the
-          stakeholder map.
+          stakeholder map. Choose a place on the map to read its story and what has happened since.
         </p>
-        <div className="hotspot-list">
-          {hotspots.map((h) => (
-            <article key={h.id} className="hotspot-item">
-              <h3>{h.name}</h3>
-              <p className="muted hotspot-item__meta">
-                {h.place} · {h.years}
-              </p>
-              <p>{h.summary}</p>
-              <p className="hotspot-item__gap">
-                <b>Governance gap:</b> {h.gap}
-              </p>
-              <p className="hotspot-item__links">
-                <Link to={`/stakeholders?hotspot=${h.id}`}>Show on the map</Link>
-                {" · Sources: "}
-                {h.sources.map((s, i) => (
-                  <React.Fragment key={s.url}>
-                    {i > 0 && ", "}
-                    <a href={s.url} target="_blank" rel="noreferrer">
-                      {s.label}
-                    </a>
-                  </React.Fragment>
-                ))}
-              </p>
-            </article>
-          ))}
-        </div>
+        <HotspotExplorer />
       </div>
     </section>
   </div>

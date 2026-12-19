@@ -177,6 +177,16 @@ export const Now = () => {
 
       <section className="section section--paper tn-main">
         <div className="wrap">
+          <div className="tn-meter reveal" aria-hidden="true">
+            {STATUS_ORDER.filter((k) => counts[k]).map((k, i) => (
+              <span
+                key={k}
+                data-status={k}
+                style={{ flexGrow: counts[k], "--i": i }}
+                className={status === k ? "is-active" : status !== "all" ? "is-dim" : ""}
+              />
+            ))}
+          </div>
           <div className="tn-summary" role="group" aria-label="Filter by change">
             {STATUS_ORDER.filter((k) => counts[k]).map((k) => (
               <button
